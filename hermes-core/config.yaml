@@ -49,6 +49,13 @@ mcp_servers:
     timeout: 120
     enabled: true
 
+  # Up-to-date library docs. Works without a key at a lower rate limit.
+  context7:
+    command: "npx"
+    args: ["-y", "@upstash/context7-mcp"]
+    timeout: 120
+    enabled: true
+
   # Add Streamable HTTP MCP servers here (no `transport: sse`: SSE is legacy).
 
 # --- Skills: Git-tracked, loaded from this repo and used as the write target for agent-created skills ---
