@@ -12,6 +12,11 @@ def vn(n):
     return f"{int(n):,}".replace(",", ".")
 
 
+def dec(x):
+    """Vietnamese decimal comma, one digit, no trailing ',0' (2.0 -> '2', 3.3 -> '3,3')."""
+    return f"{x:.1f}".replace(".", ",").removesuffix(",0")
+
+
 cfg = g.config()
 if g.TODAY.toordinal() % 2 and not g.OFFLINE:
     raise SystemExit(0)  # off day: no API call, no message
@@ -32,10 +37,10 @@ for p in sorted(posts, key=lambda p: p["dt"], reverse=True):
     ratio = p["plays"] / base
     title = (p["caption"][:50] + "…") if len(p["caption"]) > 50 else p["caption"]
     if ratio >= 1.5 and age_h >= 12:
-        msgs.append(f"Video \"{title}\" đang chạy tốt: {vn(p['plays'])} lượt xem sau {age_h / 24:.1f} ngày, gấp {ratio:.1f} lần mức trung vị ({vn(base)}). Nên đăng chéo sang Instagram Reels ngay và trả lời bình luận.")
+        msgs.append(f"Video \"{title}\" đang chạy tốt: {vn(p['plays'])} lượt xem sau {dec(age_h / 24)} ngày, gấp {dec(ratio)} lần mức trung vị ({vn(base)}). Nên đăng chéo sang Instagram Reels ngay và trả lời bình luận.")
     elif is_new:
         msgs.append(f"Có video mới \"{title}\": {vn(p['plays'])} lượt xem sau {age_h:.0f} giờ (mức trung vị của kênh là {vn(base)}). Theo dõi thêm 1 đến 2 ngày.")
     elif ratio < 0.4 and age_h >= 48:
-        msgs.append(f"Video \"{title}\" chạy chậm: {vn(p['plays'])} lượt xem sau {age_h / 24:.1f} ngày, chỉ bằng {ratio:.1f} lần mức trung vị. Ghi lại chủ đề này để thử khác đi.")
+        msgs.append(f"Video \"{title}\" chạy chậm: {vn(p['plays'])} lượt xem sau {dec(age_h / 24)} ngày, chỉ bằng {dec(ratio)} lần mức trung vị. Ghi lại chủ đề này để thử khác đi.")
 if msgs:
     print("Cập nhật kênh TikTok\n\n" + "\n\n".join(msgs))
