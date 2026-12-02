@@ -1,12 +1,13 @@
 # LiteLLM proxy config: one OpenAI-compatible endpoint (http://127.0.0.1:4000/v1) over free-tier providers.
-# Model groups (what Hermes asks for):  light  |  heavy  |  coder   (heavy-backup is fallback-only)
+# Model groups (what Hermes asks for):  light  |  heavy  |  coder   (heavy-free and heavy-backup are fallback-only)
+# heavy and coder are paid DeepSeek (prepaid balance); light and the fallback pools are free tiers.
 # Several deployments sharing one model_name are load-balanced; a deployment that returns 429/errors is put on
 # cooldown and the request retried on another one, then on the group's fallback.
 #
 # Model IDs below were checked on 2026-11-23: OpenRouter from its live list, Cloudflare by a real call (200).
 # Free catalogs rotate often and Cloudflare's docs still list retired models (410 "deprecated" on 2026-11-20), so
 # re-test every ID with a ping before adding it. deploy/list-free-models.sh shows OpenRouter's current free list.
-# Only free models belong here. Nothing in this file can bill unless you add a paid model.
+# Billing: only the DeepSeek deployments (heavy, coder) can spend money, and only from your prepaid balance.
 
 model_list:
   # ---- light: classify, summarize, JSON parsing (Cloudflare Workers AI free quota) ----
@@ -20,30 +21,31 @@ model_list:
       model: cloudflare/@cf/ibm-granite/granite-4.0-h-micro
       api_key: os.environ/CLOUDFLARE_API_KEY
 
-  # ---- heavy: reasoning, long context, tool calling (OpenRouter ":free" models) ----
+  # ---- heavy: main model for Hermes (paid, DeepSeek). Needs DEEPSEEK_API_KEY. Prepaid balance: spend is capped by what you top up. ----
   - model_name: heavy
+    litellm_params:
+      model: deepseek/deepseek-flash
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  # ---- heavy-free: OpenRouter ":free" models, used only after heavy fails (see fallbacks). 50 req/day without credits. ----
+  - model_name: heavy-free
     litellm_params:
       model: openrouter/inclusionai/ling-3.2-flash:free
       api_key: os.environ/OPENROUTER_API_KEY
-  - model_name: heavy
+  - model_name: heavy-free
     litellm_params:
       model: openrouter/google/gemma-4-31b-it:free
       api_key: os.environ/OPENROUTER_API_KEY
-  - model_name: heavy
+  - model_name: heavy-free
     litellm_params:
       model: openrouter/nvidia/nemotron-3.5-lightning:free
       api_key: os.environ/OPENROUTER_API_KEY
 
-  # ---- coder: OpenRouter has no code-specific free model in its 2026-11-22 list (cohere/north-mini-code:free is gone),
-  # so this group uses the largest general free models. Swap in a code model when one appears. ----
+  # ---- coder: hard tasks (paid, DeepSeek Pro, roughly 4-6x the output price of flash). Falls back to heavy, then the free pool. ----
   - model_name: coder
     litellm_params:
-      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-      api_key: os.environ/OPENROUTER_API_KEY
-  - model_name: coder
-    litellm_params:
-      model: openrouter/google/gemma-4-31b-it:free
-      api_key: os.environ/OPENROUTER_API_KEY
+      model: deepseek/deepseek-v4-pro
+      api_key: os.environ/DEEPSEEK_API_KEY
 
   # ---- heavy-backup: used only after heavy/coder fail (see fallbacks). Not called by Hermes directly. ----
   # Larger Cloudflare Workers AI models: a quota independent of OpenRouter's 50 requests/day on free models.
@@ -77,8 +79,8 @@ litellm_settings:
   turn_off_message_logging: true # do not keep prompt/response bodies in logs
   # Fallback is tried once per request, in order. Free quotas are the weak point, so the chain widens instead of
   # downgrading: a 1-3B model must never silently answer a heavy or coder task.
-  fallbacks: [{"light": ["heavy", "heavy-backup"]}, {"heavy": ["heavy-backup"]}, {"coder": ["heavy", "heavy-backup"]}]
-  context_window_fallbacks: [{"light": ["heavy"]}]   # Cloudflare 3B has a smaller window than the heavy pool
+  fallbacks: [{"light": ["heavy-free", "heavy-backup"]}, {"heavy": ["heavy-free", "heavy-backup"]}, {"coder": ["heavy", "heavy-free", "heavy-backup"]}]
+  context_window_fallbacks: [{"light": ["heavy-free"]}]   # Cloudflare 3B has a smaller window than the heavy pool
 
 router_settings:
   routing_strategy: simple-shuffle
