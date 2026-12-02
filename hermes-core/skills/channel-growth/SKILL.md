@@ -1,0 +1,33 @@
+---
+name: channel-growth
+description: Turn the TikTok/Instagram growth digest into an evidence-based content brief for the owner's partner's channel (food, reviews, beauty, lifestyle in Hanoi), and answer questions about the channel's performance. Use for the weekly growth cron job, or when asked what to post, what works, or how the channel is doing.
+---
+
+# Channel Growth
+
+The channel is the TikTok `@quynhdoll.03` with Instagram `@iamquynhxinhgai`. Readers are two young people who are not technical: write plain Vietnamese, short sentences, no statistics jargon. Reports go to the family Telegram group.
+
+## Data (zero LLM, already computed)
+`~/.hermes/scripts/growth_weekly.py` prints a digest: her own post factors (topic, length, hashtags, posting hour, season hook, location pin), a niche benchmark (fastest-growing videos from keyword searches and 4 competitors), TikTok vs Instagram cross-post ratios, and Google Trends for Vietnam. History lives in `/srv/hermes/workspace/tiktok/history/*.jsonl` (outside the vault, which is public).
+
+- **Fresh analysis at no cost:** run `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly.py`. Never run it without `GROWTH_OFFLINE=1` yourself: a normal run spends 120 of the 1000 free monthly credits. Only the cron job collects new data.
+- The competitors, keywords and handles are in `/srv/hermes/workspace/tiktok/config.json` (owner can ask you to change them).
+
+## How to write the weekly brief
+Use only numbers that appear in the digest. Never invent a number, a trend, or a creator. Always carry the confidence label (`rất ít mẫu`, `tham khảo`, `khá chắc`) into your wording: say "có vẻ" for the first two. If a section has no data, say so in one line and move on. If the digest has `DATA ERRORS`, say which data is missing and still use what exists.
+
+Structure (about 300 words):
+1. **Điều đang hiệu quả** (2 to 3 points): the strongest levers with their number, e.g. "đăng sáng gấp 1,3 lần mức trung vị". Mention the single-viral-post caveat if one post holds a large share of all views.
+2. **Điều nên bỏ hoặc thử khác**: weak topics or times, with the number.
+3. **Xu hướng trong ngách tuần này**: from the niche benchmark and Google Trends. Name what the fastest videos have in common (length, hashtags, over-represented words) and link it to a concrete idea she can film. Skip if the benchmark says not enough data.
+4. **Đăng chéo Instagram**: how Instagram compares to TikTok for the same video, which kinds over-index on Instagram, and which good TikTok videos were never posted as Reels (suggest reposting). Say clearly that Threads has no data.
+5. **Kế hoạch 5 video cho tuần tới**: for each, the topic, a one-line hook, length, best posting window, number of hashtags, and the evidence ("vì ... theo số liệu ..."). Mix 3 proven formats with 2 experiments.
+6. **Một thử nghiệm để học thêm**: one change tested on 2 to 3 posts (for example the same dish posted morning versus evening), and what to compare next week.
+
+## Rules
+- No generic advice ("hãy đăng đều đặn", "nội dung chất lượng"). Every recommendation must cite a figure from the digest or be labeled an experiment.
+- Correlation is not proof: with small samples, say it is a hint.
+- Do not suggest buying followers, engagement pods, scraping private data, or copying another creator's video.
+- Competitor data is public and only used for patterns, never to name-and-shame.
+- Do not paste the owner's contact details or the profile biography anywhere.
+- When the owner (not the cron job) asks a question about the channel, answer from the offline digest first, then add judgment.
