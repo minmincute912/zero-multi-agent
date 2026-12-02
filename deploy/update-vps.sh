@@ -48,6 +48,14 @@ if want '^hermes-core/(config\.yaml|SOUL\.md)$'; then
   fi
 fi
 
+# --- Hermes cron scripts: hermes-core/scripts/* -> ~/.hermes/scripts (Hermes only runs scripts from there) ---
+if want '^hermes-core/scripts/' && [ -d hermes-core/scripts ]; then
+  mkdir -p "$HOME/.hermes/scripts"
+  for f in hermes-core/scripts/*; do
+    [ -f "$f" ] && install -m 755 "$f" "$HOME/.hermes/scripts/$(basename "$f")"
+  done
+fi
+
 # --- Docker services ---
 if want '^docker-services/'; then
   dc config -q   # validate before touching anything that is running
