@@ -1,0 +1,18 @@
+# Vietnamese Summary Heuristics
+
+Write one‑sentence summaries for tech headlines in Vietnamese. Rules of thumb:
+
+1. **Identify the core event** – Who/what changed, what action happened, what the result/subject is.
+2. **Keep it under 140 characters** – Fit the one‑line format.
+3. **Use present tense** for recent events, past tense for completed actions.
+4. **Avoid passive voice** when the actor is known.
+5. **Preserve key nouns** – technology, product, company, policy, update, launch.
+6. **If the RSS description is available**, prefer it over these heuristics; otherwise apply the template below.
+
+**Template** (fill-in-the-blank):
+"{Subject} {verb} {object/detail}, {context/result}."
+
+**Examples**
+- "Backblaze customers worried about personal data sale after policy update."
+- "New HN frontpage post: AI tooling funding round announced."
+- "Vietnam telecom regulator issues new 5G spectrum guidelines."

@@ -11,12 +11,25 @@ Goal: spend $0. Pick the cheapest lane that can do the job, and never touch a pa
 | Tier | Tasks | Lane |
 |---|---|---|
 | Light | classify, tag, route, short summary, extract fields, yes/no checks | Cloudflare Workers AI (small instruct model) |
-| Heavy | long-context reading, multi-step reasoning, tool-calling chains, drafting | OpenRouter `:free` model; backup is a larger Cloudflare model |
+| Heavy | long-context reading, multi-step reasoning, tool-calling chains, drafting | the `heavy` group: DeepSeek flash, **paid** from a prepaid balance; free lanes exist only as its fallbacks (`heavy-free`, then `heavy-backup`) |
 | Judgment | irreversible actions, money, security, ambiguous goals | Stop. Ask the user; a paid model is a manual choice |
 
 Pick concrete model IDs from each provider's current model list at call time. Do not rely on remembered IDs.
 
-When the platform router is running (`http://127.0.0.1:4000/v1`), do not choose providers yourself: ask for the model group `light` (light tier), `heavy` (heavy tier) or `coder` (code). The router load-balances, applies cooldowns on 429 and falls back (`light`/`coder` fall back to `heavy`; `heavy` has no fallback). The provider-level steps below apply only when you call a provider directly.
+When the platform router is running (`http://127.0.0.1:4000/v1`), do not choose providers yourself: ask for the model group `light`, `heavy` or `coder`. Do not assume those groups are free — `heavy` and `coder` bill, so the choice of group is a money decision:
+
+- `light` — small Cloudflare Workers AI models, free tier, load-balanced.
+- `heavy` — DeepSeek flash, **paid** from the prepaid balance. The default group for a normal session.
+- `coder` — DeepSeek pro, **paid**, roughly four to six times the flash output price; hard tasks only.
+- Fallback chains are `light → heavy-free → heavy-backup`, `heavy → heavy-free → heavy-backup`, `coder → heavy → heavy-free → heavy-backup`. `heavy-free` (OpenRouter `:free`) and `heavy-backup` (Cloudflare) are free but fire only after the paid lane fails or 429s, so they are not a way to make a paid group cheap.
+
+Confirm the live mapping instead of trusting memory — read-only, and never print keys:
+
+```bash
+docker exec hermes-platform-inference-router-1 sh -c 'grep -v -i -E "api_key|master_key|token|secret" /app/config.yaml'
+```
+
+The provider-level steps below apply only when you call a provider directly.
 
 ## Procedure
 1. Classify the task into a tier. When unsure, start one tier lighter and escalate on failure.
@@ -36,6 +49,8 @@ When the platform router is running (`http://127.0.0.1:4000/v1`), do not choose 
 Re-check these at the provider before relying on them. Update this section with a new date when you do.
 
 ## Pitfalls
+- When asked "does chatting here cost money", answer from the live router mapping, not from the tier table: on this deployment a normal conversation runs on `heavy`, which is paid DeepSeek, so idle chat and repeated pings spend the prepaid balance.
+- Every chat turn resends the whole conversation, so the cost of a long thread grows on its own. Offering a fresh session (or the free `light` group for casual chat) is the honest answer, not a cheap-model switch mid-conversation.
 - Free models change names or disappear. Re-list models periodically.
 - Free tiers may log or train on prompts. Never send secrets or personal data.
 - Unattended loops on a lane that can bill are the main way to lose money. Cap iterations.
