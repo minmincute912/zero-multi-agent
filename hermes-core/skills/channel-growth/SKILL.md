@@ -10,7 +10,7 @@ The channel is the TikTok `@quynhdoll.03` with Instagram `@iamquynhxinhgai`. Rea
 ## Data (zero LLM, already computed)
 `~/.hermes/scripts/growth_weekly.py` prints a digest: her own post factors (topic, length, hashtags, posting hour, season hook, location pin), a niche benchmark (fastest-growing videos from keyword searches and 4 competitors), TikTok vs Instagram cross-post ratios, and Google Trends for Vietnam. History lives in `/srv/hermes/workspace/tiktok/history/*.jsonl` (outside the vault, which is public).
 
-- **Fresh analysis at no cost:** run `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly.py`. Never run it without `GROWTH_OFFLINE=1` yourself: a normal run spends 120 of the 1000 free monthly credits. Only the cron job collects new data.
+- **Fresh analysis at no cost:** run `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly.py`. Never run it without `GROWTH_OFFLINE=1` yourself: a normal run spends about 30 HasData credits and 0.7 USD of Apify credit. Only the cron job collects new data.
 - The competitors, keywords and handles are in `/srv/hermes/workspace/tiktok/config.json` (owner can ask you to change them).
 
 ## How to write the weekly brief

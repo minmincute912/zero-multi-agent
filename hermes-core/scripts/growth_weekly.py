@@ -2,8 +2,7 @@
 """Weekly channel-growth digest: collect data, run the analysis, print a compact text for the agent. Zero LLM calls.
 
 Pre-script of the weekly Hermes cron job (the agent turns the digest into the brief, see the channel-growth skill).
-Credits per full run (10 each): TikTok posts, TikTok profile, Instagram reels, one search per keyword (4),
-one posts call per competitor (4) = 110. Set GROWTH_OFFLINE=1 to analyse stored data at zero credits.
+Spend per full run: HasData 30 credits (own posts, profile, IG reels), Apify ~0.7 USD (3 searches + 3 competitors).
 """
 import growth_lib as g
 
