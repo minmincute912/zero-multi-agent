@@ -11,6 +11,7 @@ The channel is the TikTok `@quynhdoll.03` with Instagram `@iamquynhxinhgai`. Rea
 `~/.hermes/scripts/growth_weekly.py` prints a digest: her own post factors (topic, length, hashtags, posting hour, season hook, location pin), a niche benchmark (fastest-growing videos from keyword searches and 4 competitors), TikTok vs Instagram cross-post ratios, and Google Trends for Vietnam. History lives in `/srv/hermes/workspace/tiktok/history/*.jsonl` (outside the vault, which is public).
 
 - **Fresh analysis at no cost:** run `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly.py`. Never run it without `GROWTH_OFFLINE=1` yourself: a normal run spends about 20 HasData credits and 0.8 USD of Apify credit. Only the cron job collects new data.
+- **Hook library (optional):** if `/srv/hermes/workspace/tiktok/hook-research.md` exists, read it before writing the plan. It holds sourced hook findings from the `hook-research` skill. Do not run `hook-research` yourself (it uses web searches); if the file is missing or its date is older than 60 days, say so and write the hooks without it.
 - The competitors, keywords and handles are in `/srv/hermes/workspace/tiktok/config.json` (owner can ask you to change them).
 
 ## How to write the weekly brief
@@ -21,7 +22,7 @@ Structure (about 300 words):
 2. **Điều nên bỏ hoặc thử khác**: weak topics or times, with the number.
 3. **Xu hướng trong ngách tuần này**: from the niche benchmark and Google Trends. Name what the fastest videos have in common (length, hashtags, over-represented words) and link it to a concrete idea she can film. Skip if the benchmark says not enough data.
 4. **Đăng chéo Instagram**: how Instagram compares to TikTok for the same video, which kinds over-index on Instagram, and which good TikTok videos were never posted as Reels (suggest reposting). Say clearly that Threads has no data.
-5. **Kế hoạch 5 video cho tuần tới**: for each, the topic, a one-line hook, length, best posting window, number of hashtags, and the evidence ("vì ... theo số liệu ..."). Mix 3 proven formats with 2 experiments.
+5. **Kế hoạch 5 video cho tuần tới**: for each, the topic, a one-line hook, length, best posting window, number of hashtags, and the evidence ("vì ... theo số liệu ..."). Mix 3 proven formats with 2 experiments. Take the hook wording from the hook library when it exists, keep its evidence label (`ĐO ĐƯỢC` / `SUY RA` / `THỬ NGHIỆM`) and market label, and prefer her own digest numbers when they disagree with the library.
 6. **Một thử nghiệm để học thêm**: one change tested on 2 to 3 posts (for example the same dish posted morning versus evening), and what to compare next week.
 
 ## Rules
