@@ -2,7 +2,7 @@
 """Weekly channel-growth digest: collect data, run the analysis, print a compact text for the agent. Zero LLM calls.
 
 Pre-script of the weekly Hermes cron job (the agent turns the digest into the brief, see the channel-growth skill).
-Spend per full run: HasData 30 credits (own posts, profile, IG reels), Apify ~0.7 USD (3 searches + 3 competitors).
+Spend per full run: HasData 20 credits (own posts, profile), Apify ~0.8 USD (IG reels, 3 searches, 3 competitors).
 """
 import growth_lib as g
 
@@ -19,8 +19,8 @@ if res and res.get("profile"):
     pr = res["profile"]  # biography deliberately not stored
     g.save_snapshot("tt_profile", {k: pr.get(k) for k in ("followers", "follows", "likes")})
 
-res = g.call("/scrape/instagram/reels", handle=cfg["instagram"])
-if res and res.get("reels"):
+res = g.ig_reels(cfg["instagram"])  # Apify first, HasData fallback
+if res:
     g.save_snapshot("ig_reels", {"posts": [g.norm_ig(r) for r in res["reels"]]})
 
 for kw in cfg["keywords"]:

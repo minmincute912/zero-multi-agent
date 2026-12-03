@@ -89,7 +89,7 @@ def credits_used():
 
 APIFY_CAP_USD = float(os.environ.get("GROWTH_APIFY_CAP_USD", "4.5"))  # of the $5 free monthly credit
 APIFY_EST = 0.10  # USD per call, measured 2026-12-03 (unverified long-term); Apify's meter lags, so we also keep a local estimate
-WEEKLY_HASDATA, WEEKLY_APIFY = 30, 7 * APIFY_EST  # what one weekly run spends per provider
+WEEKLY_HASDATA, WEEKLY_APIFY = 20, 8 * APIFY_EST  # what one weekly run spends per provider
 
 
 def weekly_reserve(per_run):
@@ -117,8 +117,8 @@ def _env_key(name):
     return None
 
 
-def _apify(payload, reserve=False):
-    """Run the Apify TikTok actor synchronously; returns HasData-shaped raw items or None. Budget = Apify's own usage meter."""
+def _apify(payload, reserve=False, actor=APIFY_ACTOR):
+    """Run an Apify actor synchronously; returns its raw dataset items or None. Budget = Apify's own usage meter."""
     if OFFLINE:
         return None
     tok = _env_key("APIFY_TOKEN")
@@ -131,7 +131,7 @@ def _apify(payload, reserve=False):
             errors.append(f"apify budget reached ({limit:.2f} USD)")
             return None
         body = {"resultsPerPage": 30, "shouldDownloadVideos": False, "shouldDownloadCovers": False, "shouldDownloadSubtitles": False, **payload}
-        req = urllib.request.Request(f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items?timeout=150",
+        req = urllib.request.Request(f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items?timeout=150",
                                      data=json.dumps(body).encode(), headers=hdr, method="POST")
         with urllib.request.urlopen(req, timeout=170) as r:
             items = json.load(r)
@@ -142,19 +142,24 @@ def _apify(payload, reserve=False):
     led[key] = round(led.get(key, 0) + APIFY_EST, 2)
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "ledger.json").write_text(json.dumps(led))
+    return [i for i in items if isinstance(i, dict) and i.get("id")]
+
+
+def _tt_from_apify(items):
+    """Apify TikTok items -> HasData-shaped raw dicts (what norm_tiktok expects)."""
     return [{
         "id": i.get("id"), "createTime": i.get("createTimeISO"), "plays": i.get("playCount"), "likes": i.get("diggCount"),
         "comments": i.get("commentCount"), "shares": i.get("shareCount"), "collects": i.get("collectCount"),
         "duration": (i.get("videoMeta") or {}).get("duration"), "hashtags": [h.get("name", "") for h in (i.get("hashtags") or [])],
         "description": i.get("text"), "author": (i.get("authorMeta") or {}).get("name"),
-    } for i in items if isinstance(i, dict) and i.get("id")]
+    } for i in items]
 
 
 def tt_posts(handle, prefer="apify", reserve=False):
     """TikTok posts of a handle as {"posts": [...]}. `prefer` picks the provider tried first; the other is the fallback."""
     for src in (["apify", "hasdata"] if prefer == "apify" else ["hasdata", "apify"]):
         res = _apify({"profiles": [handle], "profileScrapeSections": ["videos"]}, reserve) if src == "apify" else call("/scrape/tiktok/posts", reserve=reserve, handle=handle)
-        items = res if src == "apify" else (res or {}).get("posts")
+        items = _tt_from_apify(res) if src == "apify" and res else (None if src == "apify" else (res or {}).get("posts"))
         if items:
             return {"posts": items}
     return None
@@ -164,9 +169,24 @@ def tt_search(keyword, prefer="apify", reserve=False):
     """TikTok search results as {"videos": [...]}, same provider order logic as tt_posts."""
     for src in (["apify", "hasdata"] if prefer == "apify" else ["hasdata", "apify"]):
         res = _apify({"searchQueries": [keyword], "searchSection": "/video"}, reserve) if src == "apify" else call("/scrape/tiktok/search", reserve=reserve, keyword=keyword)
-        items = res if src == "apify" else (res or {}).get("videos")
+        items = _tt_from_apify(res) if src == "apify" and res else (None if src == "apify" else (res or {}).get("videos"))
         if items:
             return {"videos": items}
+    return None
+
+
+def ig_reels(handle, prefer="apify", reserve=False):
+    """Instagram reels as {"reels": [...]} in HasData shape (what norm_ig expects)."""
+    for src in (["apify", "hasdata"] if prefer == "apify" else ["hasdata", "apify"]):
+        if src == "apify":
+            res = _apify({"username": [handle], "resultsLimit": 30}, reserve, actor="apify~instagram-reel-scraper")
+            items = [{"id": r.get("id"), "timestamp": r.get("timestamp"), "playsCount": r.get("videoPlayCount"),
+                      "commentsCount": r.get("commentsCount"), "caption": r.get("caption"),
+                      "hashtags": r.get("hashtags")} for r in res or []]
+        else:
+            items = (call("/scrape/instagram/reels", reserve=reserve, handle=handle) or {}).get("reels")
+        if items:
+            return {"reels": items}
     return None
 
 
