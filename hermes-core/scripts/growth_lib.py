@@ -88,6 +88,21 @@ def credits_used():
 
 
 APIFY_CAP_USD = float(os.environ.get("GROWTH_APIFY_CAP_USD", "4.5"))  # of the $5 free monthly credit
+APIFY_EST = 0.10  # USD per call, measured 2026-12-03 (unverified long-term); Apify's meter lags, so we also keep a local estimate
+WEEKLY_HASDATA, WEEKLY_APIFY = 30, 7 * APIFY_EST  # what one weekly run spends per provider
+
+
+def weekly_reserve(per_run):
+    """Budget the weekly job still needs this month (Sundays after today), so daily alerts never starve it."""
+    last = (TODAY.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+    n = sum(1 for d in range(TODAY.day + 1, last.day + 1) if TODAY.replace(day=d).weekday() == 6)
+    return n * per_run
+
+
+def _apify_used(hdr):
+    with urllib.request.urlopen(urllib.request.Request("https://api.apify.com/v2/users/me/limits", headers=hdr), timeout=30) as r:
+        meter = json.load(r)["data"]["current"]["monthlyUsageUsd"]
+    return max(_ledger().get("apify-" + TODAY.strftime("%Y-%m"), 0), meter)
 APIFY_ACTOR = "clockworks~tiktok-scraper"
 
 
@@ -102,7 +117,7 @@ def _env_key(name):
     return None
 
 
-def _apify(payload):
+def _apify(payload, reserve=False):
     """Run the Apify TikTok actor synchronously; returns HasData-shaped raw items or None. Budget = Apify's own usage meter."""
     if OFFLINE:
         return None
@@ -111,10 +126,10 @@ def _apify(payload):
         return None
     hdr = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
     try:
-        with urllib.request.urlopen(urllib.request.Request("https://api.apify.com/v2/users/me/limits", headers=hdr), timeout=30) as r:
-            if json.load(r)["data"]["current"]["monthlyUsageUsd"] >= APIFY_CAP_USD:
-                errors.append(f"apify budget {APIFY_CAP_USD} USD reached")
-                return None
+        limit = APIFY_CAP_USD - (weekly_reserve(WEEKLY_APIFY) if reserve else 0)
+        if _apify_used(hdr) + APIFY_EST > limit:
+            errors.append(f"apify budget reached ({limit:.2f} USD)")
+            return None
         body = {"resultsPerPage": 30, "shouldDownloadVideos": False, "shouldDownloadCovers": False, "shouldDownloadSubtitles": False, **payload}
         req = urllib.request.Request(f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items?timeout=150",
                                      data=json.dumps(body).encode(), headers=hdr, method="POST")
@@ -123,6 +138,10 @@ def _apify(payload):
     except Exception as e:
         errors.append(f"apify {type(e).__name__}: {e}")
         return None
+    led, key = _ledger(), "apify-" + TODAY.strftime("%Y-%m")
+    led[key] = round(led.get(key, 0) + APIFY_EST, 2)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "ledger.json").write_text(json.dumps(led))
     return [{
         "id": i.get("id"), "createTime": i.get("createTimeISO"), "plays": i.get("playCount"), "likes": i.get("diggCount"),
         "comments": i.get("commentCount"), "shares": i.get("shareCount"), "collects": i.get("collectCount"),
@@ -131,27 +150,27 @@ def _apify(payload):
     } for i in items if isinstance(i, dict) and i.get("id")]
 
 
-def tt_posts(handle, prefer="apify"):
+def tt_posts(handle, prefer="apify", reserve=False):
     """TikTok posts of a handle as {"posts": [...]}. `prefer` picks the provider tried first; the other is the fallback."""
     for src in (["apify", "hasdata"] if prefer == "apify" else ["hasdata", "apify"]):
-        res = _apify({"profiles": [handle], "profileScrapeSections": ["videos"]}) if src == "apify" else call("/scrape/tiktok/posts", handle=handle)
+        res = _apify({"profiles": [handle], "profileScrapeSections": ["videos"]}, reserve) if src == "apify" else call("/scrape/tiktok/posts", reserve=reserve, handle=handle)
         items = res if src == "apify" else (res or {}).get("posts")
         if items:
             return {"posts": items}
     return None
 
 
-def tt_search(keyword, prefer="apify"):
+def tt_search(keyword, prefer="apify", reserve=False):
     """TikTok search results as {"videos": [...]}, same provider order logic as tt_posts."""
     for src in (["apify", "hasdata"] if prefer == "apify" else ["hasdata", "apify"]):
-        res = _apify({"searchQueries": [keyword], "searchSection": "/video"}) if src == "apify" else call("/scrape/tiktok/search", keyword=keyword)
+        res = _apify({"searchQueries": [keyword], "searchSection": "/video"}, reserve) if src == "apify" else call("/scrape/tiktok/search", reserve=reserve, keyword=keyword)
         items = res if src == "apify" else (res or {}).get("videos")
         if items:
             return {"videos": items}
     return None
 
 
-def call(path, **params):
+def call(path, reserve=False, **params):
     """GET a HasData endpoint. Returns parsed JSON or None (reason appended to `errors`)."""
     if OFFLINE:
         return None
@@ -159,8 +178,9 @@ def call(path, **params):
     if not key:
         errors.append("HASDATA_API_KEY missing")
         return None
-    if credits_used() + COST > CAP:
-        errors.append(f"credit cap {CAP} reached, skipped {path}")
+    limit = CAP - (weekly_reserve(WEEKLY_HASDATA) if reserve else 0)
+    if credits_used() + COST > limit:
+        errors.append(f"credit cap {limit} reached, skipped {path}")
         return None
     req = urllib.request.Request(f"{API}{path}?{urllib.parse.urlencode(params)}", headers={"x-api-key": key})
     try:

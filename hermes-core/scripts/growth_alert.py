@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Daily growth alert, no LLM. Prints a Vietnamese message ONLY when something notable happened, else nothing (silent).
 
-Runs every other day (1 HasData call = 10 credits): looks at the channel's TikTok posts and reports
+Runs daily, alternating provider by day parity (even: HasData 10 credits, odd: Apify ~$0.10; each falls back to the other; reserve=True keeps the weekly job's budget untouched): looks at the channel's TikTok posts and reports
 (a) a new post and how it is tracking against her median, (b) a post that is clearly taking off.
 Used with `hermes cron create ... --no-agent --script growth_alert.py`.
 """
@@ -18,12 +18,9 @@ def dec(x):
 
 
 cfg = g.config()
-if g.TODAY.toordinal() % 2 and not g.OFFLINE:
-    raise SystemExit(0)  # off day: no API call, no message
-
 before = {p["id"]: p for p in g.latest_items("tt_posts")}
-res = g.call("/scrape/tiktok/posts", handle=cfg["tiktok"])
-if not (res and res.get("posts")):
+res = g.tt_posts(cfg["tiktok"], prefer="apify" if g.TODAY.toordinal() % 2 else "hasdata", reserve=True)
+if not res:
     raise SystemExit(0)
 g.save_snapshot("tt_posts", {"posts": [g.norm_tiktok(p) for p in res["posts"]]})
 posts = g.latest_items("tt_posts")
