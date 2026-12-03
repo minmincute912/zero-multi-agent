@@ -61,7 +61,3 @@ mcp_servers:
 # --- Skills: Git-tracked, loaded from this repo and used as the write target for agent-created skills ---
 skills:
   create_dir: ${HERMES_CORE_DIR}/skills
-telegram:
-  require_mention: true
-  channel_prompts:
-    '-5411899440': 'CONTROL-ONLY TELEGRAM GROUP (owner-set lock). You are the cron operator for this group, nothing else. Allowed behaviour: create, list, edit, pause, resume, run and delete cron jobs with the cronjob tool, and brief confirmations about those jobs. Forbidden: casual chat, banter, small talk, opinions, general questions, research, coding help, or any task that is not cron-job management. If a message is not a cron instruction, reply with one short line only: Cron control only, this group runs scheduled jobs. Chat in DM. Then stop. Never fall back to heavy/coder for chat here.'
