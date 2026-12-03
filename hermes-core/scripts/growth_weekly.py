@@ -11,8 +11,8 @@ cfg = g.config()
 out = [f"GROWTH DIGEST {g.TODAY} for TikTok @{cfg['tiktok']} / Instagram @{cfg['instagram']}"]
 
 # ---- collect ----
-res = g.call("/scrape/tiktok/posts", handle=cfg["tiktok"])
-if res and res.get("posts"):
+res = g.tt_posts(cfg["tiktok"], prefer="hasdata")  # own channel: HasData first (reliable), Apify as fallback
+if res:
     g.save_snapshot("tt_posts", {"posts": [g.norm_tiktok(p) for p in res["posts"]]})
 
 res = g.call("/scrape/tiktok/profile", handle=cfg["tiktok"])
@@ -26,15 +26,15 @@ if res and res.get("reels"):
 
 for kw in cfg["keywords"]:
     n_err = len(g.errors)
-    res = g.call("/scrape/tiktok/search", keyword=kw)
-    if res and res.get("videos"):
+    res = g.tt_search(kw)  # Apify first, HasData fallback
+    if res:
         g.save_snapshot("search_" + kw.replace(" ", "_"), {"videos": [g.norm_tiktok(v) for v in res["videos"]]})
     elif not g.OFFLINE:
         g.errors[n_err:] = [f"search '{kw}': " + (g.errors[n_err] if len(g.errors) > n_err else "no videos returned")]
 
 for handle in cfg["competitors"]:
-    res = g.call("/scrape/tiktok/posts", handle=handle)
-    if res and res.get("posts"):
+    res = g.tt_posts(handle)
+    if res:
         g.save_snapshot("comp_" + handle, {"posts": [g.norm_tiktok(p) for p in res["posts"]]})
 
 # ---- analyse ----
@@ -72,7 +72,7 @@ else:
 out.append("THREADS: no data source (HasData has no Threads API; the official Threads API only reads an account you authorize). Analysis not available.")
 
 out += g.google_trends_vn()
-out.append(f"CREDITS used this month: {g.credits_used()}/{g.CAP}")
+out.append(f"HASDATA CREDITS used this month: {g.credits_used()}/{g.CAP}")
 if g.errors:
     out.append("DATA ERRORS: " + "; ".join(g.errors))
 print("\n".join(out))
