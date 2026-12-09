@@ -1,6 +1,6 @@
 ---
 name: channel-growth
-description: Turn the TikTok/Instagram growth digest into an evidence-based content brief for the owner's partner's channel (food, reviews, beauty, lifestyle in Hanoi), and answer questions about the channel's performance. Use for the weekly growth cron job, or when asked what to post, what works, or how the channel is doing.
+description: Turn the growth digest of the owner's channels (@quynhdoll.03 food/lifestyle, @mingcoquynh couple channel) into evidence-based briefs, post plans and media prep, and answer questions about channel performance, search and ads. Use for the weekly growth cron jobs, or when asked what to post, what works, or how a channel is doing.
 ---
 
 # Channel Growth
@@ -15,10 +15,13 @@ The owner's own channel: dating, couple, food tours, photobooth, travel, gifts. 
 
 ## Data (zero LLM, already computed)
 `~/.hermes/scripts/growth_weekly.py` prints a digest: her own post factors (topic, length, hashtags, posting hour, season hook, location pin), a niche benchmark (fastest-growing videos from keyword searches and 4 competitors), TikTok vs Instagram cross-post ratios, and Google Trends for Vietnam. History lives in `/srv/hermes/workspace/tiktok/history/*.jsonl` (outside the vault, which is public).
+- **Dedupe before any median:** each history file is a cumulative snapshot, so the same post appears in every daily file (a month of files held 145 rows for 30 posts). Collapse on the post id first, or every hour/weekday median is weighted by how often a post happened to be re-exported. Report the cell size (n) next to any hour or weekday figure: most cells hold 1–3 posts, so it is a hint, not a schedule.
 
 - **Fresh analysis at no cost:** run `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly.py`. Never run it without `GROWTH_OFFLINE=1` yourself: a normal run spends about 20 HasData credits and 0.8 USD of Apify credit. Only the cron job collects new data.
 - **Hook evidence base:** `references/hook-research.md` (next to this skill) is the distilled hook evidence base with her own levers on top. Read it before any outside benchmark so a brief does not contradict her digest numbers.
 - **Fresh hook research (optional):** if `/srv/hermes/workspace/tiktok/hook-research.md` exists, read it too before writing the plan. It holds the latest sourced findings from the `hook-research` skill. Do not run `hook-research` yourself (it uses web searches); if the file is missing or its date is older than 60 days, say so and write the hooks without it.
+- **Producing the asset:** `references/media-prep.md` holds the 9:16 reframe recipes, the ffmpeg film-grade chain, Vietnamese text overlay, still-to-motion, sound selection and the vision check — read it before editing anything the owner sends for posting.
+- **Search and paid promotion:** `references/tiktok-search-and-ads.md` holds the four-layer in-app search index, the crawler-visibility probe (why her TikToks earn no Google traffic), Spark Ads attribution rules, minimum ad budgets and when paying is justified. Read it before answering anything about keywords, hashtags, SEO or ads.
 - The competitors, keywords and handles are in `/srv/hermes/workspace/tiktok/config.json` (owner can ask you to change them).
 
 ## How to write the weekly brief
@@ -44,7 +47,10 @@ When the owner asks for research rather than the weekly brief — hook patterns,
 ## Rules
 - No generic advice ("hãy đăng đều đặn", "nội dung chất lượng"). Every recommendation must cite a figure from the digest or be labeled an experiment.
 - Correlation is not proof: with small samples, say it is a hint.
+- Paid traffic makes the digest lie: promoted views land on the organic post, so the median rises and the engagement rate falls. Whenever she runs any promotion, mark which posts were paid (deal log notes) and compute medians on unpromoted posts only.
 - Do not suggest buying followers, engagement pods, scraping private data, or copying another creator's video.
 - Competitor data is public and only used for patterns, never to name-and-shame.
 - Do not paste the owner's contact details or the profile biography anywhere.
 - When the owner (not the cron job) asks a question about the channel, answer from the offline digest first, then add judgment.
+- Never promise virality, and never call an edit a way to make something go viral. Give the honest range from her nearest-topic posts plus the metric that decides whether the format repeats (share rate against the niche benchmark), and name the friction the edit removes (aspect, legible hook, one subject, a sound that carries it).
+- Media the owner sends may already be published. Establish that before writing a posting plan; if it is live, the remaining levers are editing the caption's keywords, a pinned comment with the save-worthy details, external shares, and the 24h/48h numbers — not a new posting slot.
