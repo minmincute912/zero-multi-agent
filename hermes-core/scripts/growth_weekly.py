@@ -7,7 +7,7 @@ Spend per full run: HasData 20 credits (own posts, profile), Apify ~0.8 USD (IG 
 import growth_lib as g
 
 cfg = g.config()
-out = [f"GROWTH DIGEST {g.TODAY} for TikTok @{cfg['tiktok']} / Instagram @{cfg['instagram']}"]
+out = [f"GROWTH DIGEST {g.TODAY} for TikTok @{cfg['tiktok']} / Instagram @{cfg['instagram'] or 'none'}"]
 
 # ---- collect ----
 res = g.tt_posts(cfg["tiktok"], prefer="hasdata")  # own channel: HasData first (reliable), Apify as fallback
@@ -19,7 +19,7 @@ if res and res.get("profile"):
     pr = res["profile"]  # biography deliberately not stored
     g.save_snapshot("tt_profile", {k: pr.get(k) for k in ("followers", "follows", "likes")})
 
-res = g.ig_reels(cfg["instagram"])  # Apify first, HasData fallback
+res = g.ig_reels(cfg["instagram"]) if cfg["instagram"] else None  # Apify first, HasData fallback
 if res:
     g.save_snapshot("ig_reels", {"posts": [g.norm_ig(r) for r in res["reels"]]})
 

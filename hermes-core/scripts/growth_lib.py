@@ -9,6 +9,7 @@ the stored snapshots only (used for testing at zero credits).
 import collections
 import datetime as dt
 import difflib
+import functools
 import json
 import os
 import re
@@ -26,6 +27,9 @@ API = "https://api.hasdata.com"
 COST = 10
 CAP = int(os.environ.get("GROWTH_MONTHLY_CREDIT_CAP", "900"))
 OFFLINE = os.environ.get("GROWTH_OFFLINE") == "1"
+# Channels share ONE credit ledger and ONE provider budget: every channel's jobs point GROWTH_LEDGER at the same file.
+LEDGER = Path(os.environ.get("GROWTH_LEDGER", DATA / "ledger.json"))
+CHANNELS = int(os.environ.get("GROWTH_CHANNELS", "2"))  # channels whose weekly job must stay funded (quynhdoll + mingcoquynh)
 NOW = dt.datetime.now(TZ)
 TODAY = NOW.date()
 
@@ -78,7 +82,7 @@ def _api_key():
 
 def _ledger():
     try:
-        return json.loads((DATA / "ledger.json").read_text())
+        return json.loads(LEDGER.read_text())
     except (OSError, ValueError):
         return {}
 
@@ -96,7 +100,7 @@ def weekly_reserve(per_run):
     """Budget the weekly job still needs this month (Sundays after today), so daily alerts never starve it."""
     last = (TODAY.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
     n = sum(1 for d in range(TODAY.day + 1, last.day + 1) if TODAY.replace(day=d).weekday() == 6)
-    return n * per_run
+    return n * per_run * CHANNELS
 
 
 def _apify_used(hdr):
@@ -141,7 +145,7 @@ def _apify(payload, reserve=False, actor=APIFY_ACTOR):
     led, key = _ledger(), "apify-" + TODAY.strftime("%Y-%m")
     led[key] = round(led.get(key, 0) + APIFY_EST, 2)
     DATA.mkdir(parents=True, exist_ok=True)
-    (DATA / "ledger.json").write_text(json.dumps(led))
+    LEDGER.write_text(json.dumps(led))
     return [i for i in items if isinstance(i, dict) and i.get("id")]
 
 
@@ -216,7 +220,7 @@ def call(path, reserve=False, **params):
     month = TODAY.strftime("%Y-%m")
     led[month] = led.get(month, 0) + COST
     DATA.mkdir(parents=True, exist_ok=True)
-    (DATA / "ledger.json").write_text(json.dumps(led))
+    LEDGER.write_text(json.dumps(led))
     return body
 
 
@@ -278,9 +282,15 @@ def latest_items(name, key="posts"):
 
 
 # ---------------- features ----------------
+@functools.lru_cache(maxsize=1)
+def _topic_defs():
+    """config.json may carry its own "topics": [[name, [words...]], ...] (a couple/lifestyle channel is not a food channel)."""
+    return config().get("topics") or TOPICS
+
+
 def topic_of(p):
     cap = p["caption"].lower()
-    for name, words in TOPICS:
+    for name, words in _topic_defs():
         if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", cap) for w in words):
             return name
     return "khác (vlog/thời tiết/chung chung)"

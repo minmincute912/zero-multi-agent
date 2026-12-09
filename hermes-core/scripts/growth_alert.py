@@ -40,4 +40,4 @@ for p in sorted(posts, key=lambda p: p["dt"], reverse=True):
     elif ratio < 0.4 and age_h >= 48:
         msgs.append(f"Video \"{title}\" chạy chậm: {vn(p['plays'])} lượt xem sau {dec(age_h / 24)} ngày, chỉ bằng {dec(ratio)} lần mức trung vị. Ghi lại chủ đề này để thử khác đi.")
 if msgs:
-    print("Cập nhật kênh TikTok\n\n" + "\n\n".join(msgs))
+    print(f"Cập nhật kênh TikTok @{cfg['tiktok']}\n\n" + "\n\n".join(msgs))

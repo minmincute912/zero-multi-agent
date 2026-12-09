@@ -7,6 +7,12 @@ description: Turn the TikTok/Instagram growth digest into an evidence-based cont
 
 The channel is the TikTok `@quynhdoll.03` with Instagram `@iamquynhxinhgai`. Readers are two young people who are not technical: write plain Vietnamese, short sentences, no statistics jargon. Reports go to the family Telegram group.
 
+## Second channel: @mingcoquynh (couple channel, hashtag `#minhtrungdoi`)
+The owner's own channel: dating, couple, food tours, photobooth, travel, gifts. He and his partner both read the reports. The first line of every digest names the channel: use that channel's handle and never mix numbers between the two. For this channel:
+- Digest and free offline analysis: `GROWTH_OFFLINE=1 python3 ~/.hermes/scripts/growth_weekly_minh.py` (never run it without `GROWTH_OFFLINE=1` yourself). Data in `/srv/hermes/workspace/tiktok-minh/` (config, history), outside the vault.
+- Topics are couple-specific (`config.json` has its own `topics`); `references/hook-research.md` is about food review for the first channel, so treat its hook figures as a weak prior here and say so.
+- Both channels share one budget of HasData credits and Apify dollars. Never run the paid scripts yourself.
+
 ## Data (zero LLM, already computed)
 `~/.hermes/scripts/growth_weekly.py` prints a digest: her own post factors (topic, length, hashtags, posting hour, season hook, location pin), a niche benchmark (fastest-growing videos from keyword searches and 4 competitors), TikTok vs Instagram cross-post ratios, and Google Trends for Vietnam. History lives in `/srv/hermes/workspace/tiktok/history/*.jsonl` (outside the vault, which is public).
 
